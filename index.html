@@ -409,6 +409,13 @@ if(!items.length){$("ticker").hidden=true;return}
 $("ticker").hidden=false;
 var html = items.map(function(n){return '<a href="#n-'+n.id+'">'+esc(n.title)+'</a>'}).join("");
 $("track").innerHTML = html + html;
+setTickerSpeed();
+}
+/* سرعة الشريط ثابتة (بكسل في الثانية) مهما كان عدد العناوين. صغّر الرقم ليصير أبطأ. */
+var TICKER_SPEED = 60;
+function setTickerSpeed(){
+var t = $("track"), w = t.scrollWidth/2;
+if(w) t.style.animationDuration = (w/TICKER_SPEED)+"s";
 }
 function renderCats(){
 $("catsIn").innerHTML = CATS.map(function(c){return '<button type="button" data-c="'+c+'" aria-pressed="'+(c===state.cat)+'">'+c+'</button>'}).join("");
@@ -504,6 +511,7 @@ NEWS = [{id:0, cat:"لبنان", breaking:false, time:"", date:"", title:"تعذ
 boot();
 });
 
+if(document.fonts) document.fonts.ready.then(setTickerSpeed);
 renderWeather(); loadLiveWeather(); setInterval(loadLiveWeather, 30*60*1000);
 </script>
 </body>
