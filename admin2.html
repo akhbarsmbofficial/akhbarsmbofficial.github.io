@@ -131,10 +131,31 @@ async function getFile(t){
 }
 async function putFile(path,b64,sha,msg,t){
   var body={message:msg,content:b64,branch:BRANCH};if(sha)body.sha=sha;
-  var r=await fetch(API+encodeURIComponent(path),{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr(t)),body:JSON.stringify(body)});
+  var r=await fetch(API+path.split("/").map(encodeURIComponent).join("/"),{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr(t)),body:JSON.stringify(body)});
   if(r.status===409||r.status===422&&sha)throw new Error("تغيّر الملف أثناء الحفظ. أعد المحاولة.");
   if(r.status===403||r.status===404)throw new Error("المفتاح لا يملك صلاحية الكتابة (Contents: Read and write).");
   if(!r.ok)throw new Error("فشل الحفظ ("+r.status+").");
+}
+// صفحة صغيرة لكل خبر حتى تظهر صورته عند مشاركة الرابط
+var SITE="https://akhbarsmbofficial.github.io/";
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function sharePage(n){
+  var url=SITE+"n/"+n.id+".html",img=SITE+(n.img||"banner.jpg");
+  return '<!doctype html>\n<html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+  +'<title>'+esc(n.title)+'</title>'
+  +'<meta property="og:type" content="article">'
+  +'<meta property="og:site_name" content="Akhbarsmb Official">'
+  +'<meta property="og:title" content="'+esc(n.title)+'">'
+  +'<meta property="og:description" content="'+esc(n.summary||"")+'">'
+  +'<meta property="og:url" content="'+url+'">'
+  +'<meta property="og:image" content="'+esc(img)+'">'
+  +'<meta name="twitter:card" content="summary_large_image">'
+  +'<script>location.replace("../#n-'+n.id+'")<\/script>'
+  +'</head><body><a href="../#n-'+n.id+'">'+esc(n.title)+'</a></body></html>\n';
+}
+async function getSha(path,t){
+  var r=await fetch(API+path+"?ref="+BRANCH+"&t="+Date.now(),{headers:hdr(t)});
+  return r.ok?(await r.json()).sha:null;
 }
 // shrink photo to max 1200px JPEG so it's light on the site and on mobile data
 function shrink(file){
@@ -199,13 +220,16 @@ $("go").addEventListener("click",async function(){
     var max=0;data.news.forEach(function(n){var v=parseInt(n&&n.id,10);if(!isNaN(v)&&v>max)max=v});
     var item={id:max+1,cat:$("cat").value,breaking:$("breaking").checked,date:isoLocal(new Date()),title:title,summary:summary,body:paras};
     if(imgName)item.img=imgName;
+    item.page=true;
     data.news.unshift(item);
+    var page="n/"+item.id+".html";
+    await putFile(page,b64enc(sharePage(item)),await getSha(page,t),"صفحة مشاركة "+item.id,t);
 
     say("جارٍ نشر الخبر...");
     await putFile(FILE,b64enc(JSON.stringify(data,null,1)),f.sha,"خبر: "+title.slice(0,60),t);
     try{localStorage.setItem("gh_token",t)}catch(e){}
     $("setup").open=false;
-    say("✅ تم النشر. يظهر على الموقع خلال دقيقة أو اثنتين. رقم الخبر: "+item.id,"ok");
+    say("✅ تم النشر. يظهر على الموقع خلال دقيقة أو اثنتين. رابط المشاركة: "+SITE+page,"ok");
     ["title","summary","body"].forEach(function(i){$(i).value=""});
     $("file").value="";$("prev").style.display="none";$("breaking").checked=false;
   }catch(e){say("❌ "+e.message,"bad")}

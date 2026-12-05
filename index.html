@@ -299,7 +299,8 @@ date:n.date?String(n.date):"",
 title:String(n.title),
 summary:summary,
 body:body,
-img:n.img?String(n.img):""
+img:n.img?String(n.img):"",
+page:!!n.page
 });
 });
 return out;
@@ -457,7 +458,8 @@ if(!n){location.hash="";return}
 $("feed").hidden = true; $("reader").hidden = false;
 document.title = n.title+" | Akhbarsmb Official";
 var rel = NEWS.filter(function(x){return x.cat===n.cat && x.id!==n.id}).slice(0,3);
-var url = location.href.split("#")[0]+"#n-"+n.id;
+var base = location.href.split("#")[0].split("?")[0].replace(/index\.html$/,"");
+var url = n.page ? base+"n/"+n.id+".html" : base+"#n-"+n.id;
 var shareText = n.title+"\n"+url;
 $("reader").innerHTML = '<article class="read"><button class="back" id="back" type="button">← العودة إلى الأخبار</button>'
 + '<span class="kicker">'+esc(n.cat)+'</span><h1>'+esc(n.title)+'</h1><div class="time">'+esc(timeLabel(n))+' · Akhbarsmb Official</div>'
